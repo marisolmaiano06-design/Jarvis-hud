@@ -41,17 +41,44 @@
   <button onclick="parla()">Saluta Jarvis</button>
 
   <script>
-    function parla() {
+    
+function parla() {
   const testo = "Buonasera signorina Marisol. Tutti i sistemi sono pronti.";
   document.getElementById("frase").textContent = testo;
 
-  window.speechSynthesis.cancel();
-  const voce = new SpeechSynthesisUtterance(testo);
-  voce.lang = "it-IT";
-  voce.rate = 1;
-  voce.pitch = 1;
-  window.speechSynthesis.speak(voce);
+  const synth = window.speechSynthesis;
+  synth.cancel();
+
+  function pronuncia() {
+    const voci = synth.getVoices();
+
+    // Cerca una voce maschile italiana
+    const voceMaschile = voci.find(v =>
+      v.lang.startsWith("it") &&
+      /male|maschile|luca|paolo/i.test(v.name)
+    ) || voci.find(v => v.lang.startsWith("it"));
+
+    const messaggio = new SpeechSynthesisUtterance(testo);
+
+    messaggio.lang = "it-IT";
+    messaggio.rate = 0.88;
+    messaggio.pitch = 0.75;
+    messaggio.volume = 1;
+
+    if (voceMaschile) {
+      messaggio.voice = voceMaschile;
+    }
+
+    synth.speak(messaggio);
+  }
+
+  if (synth.getVoices().length > 0) {
+    pronuncia();
+  } else {
+    synth.onvoiceschanged = pronuncia;
+  }
 }
+
 
 
   </script>
