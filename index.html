@@ -43,24 +43,43 @@
   <script>
     
 
-function mostraVoci() {
-  const synth = window.speechSynthesis;
 
-  function elenco() {
+function parla() {
+  const testo = "Buonasera signorina Marisol. Tutti i sistemi sono pronti.";
+
+  document.getElementById("frase").textContent = testo;
+
+  const synth = window.speechSynthesis;
+  synth.cancel();
+
+  function pronuncia() {
     const voci = synth.getVoices();
 
-    const italiane = voci.filter(v =>
-      v.lang.toLowerCase().startsWith("it")
+    // Cerca prima la voce maschile italiana
+    const voce = voci.find(v =>
+      v.lang.toLowerCase().startsWith("it") &&
+      /male|maschio|maschile/i.test(v.name + " " + v.voiceURI)
     );
 
-    document.getElementById("frase").textContent =
-      italiane.length
-        ? italiane.map(v => v.name + " (" + v.lang + ")").join("\n")
-        : "Nessuna voce italiana trovata";
+    const messaggio = new SpeechSynthesisUtterance(testo);
+    messaggio.lang = "it-IT";
+    messaggio.rate = 0.9;
+    messaggio.pitch = 1;
+
+    if (voce) {
+      messaggio.voice = voce;
+    }
+
+    synth.speak(messaggio);
   }
 
-  elenco();
-  synth.onvoiceschanged = elenco;
+  let voci = synth.getVoices();
+
+  if (voci.length > 0) {
+    pronuncia();
+  } else {
+    synth.onvoiceschanged = pronuncia;
+  }
 }
 
 
