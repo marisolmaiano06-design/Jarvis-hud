@@ -42,12 +42,24 @@
 
   <script>
     function parla() {
-      const testo = "Buonasera signorina Marisol. Tutti i sistemi sono pronti.";
-      document.getElementById("frase").textContent = testo;
-      const voce = new SpeechSynthesisUtterance(testo);
-      voce.lang = "it-IT";
-      speechSynthesis.speak(voce);
-    }
+  const testo = "Buonasera signorina Marisol. Tutti i sistemi sono pronti.";
+  document.getElementById("frase").textContent = testo;
+
+  speechSynthesis.cancel();
+  const voce = new SpeechSynthesisUtterance(testo);
+  voce.lang = "it-IT";
+
+  const voci = speechSynthesis.getVoices();
+  const italiane = voci.filter(v => v.lang && v.lang.toLowerCase().startsWith("it"));
+  const scelta =
+    italiane.find(v => v.name.toLowerCase().includes("voce 1 di siri")) ||
+    italiane.find(v => /siri|alice|federica|giulia|emma/i.test(v.name)) ||
+    italiane[0];
+
+  if (scelta) voce.voice = scelta;
+  speechSynthesis.speak(voce);
+}
+
   </script>
 </body>
 </html>
