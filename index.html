@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
   <title>J.A.R.V.I.S. HUD</title>
   <style>
     :root {
@@ -67,11 +67,11 @@
 
     .hud {
       width: min(820px, 100%);
-      padding: 20px 16px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 20px;
+      gap: 18px;
       text-align: center;
       position: relative;
       z-index: 1;
@@ -92,7 +92,7 @@
       letter-spacing: 0.26em;
       color: rgba(254, 240, 138, 0.82);
       text-transform: uppercase;
-      margin-top: -8px;
+      margin-top: -6px;
       padding: 4px 14px;
       border-top: 1px solid rgba(250, 204, 21, 0.45);
       border-bottom: 1px solid rgba(250, 204, 21, 0.45);
@@ -100,10 +100,11 @@
 
     .cerchio-wrap {
       position: relative;
-      width: min(390px, 84vw);
+      width: min(370px, 80vw);
       aspect-ratio: 1 / 1;
       display: grid;
       place-items: center;
+      touch-action: none;
     }
 
     .hud-svg {
@@ -165,6 +166,11 @@
         0 0 38px rgba(250, 204, 21, 0.45),
         inset 0 0 34px rgba(250, 204, 21, 0.35);
       transition: transform 0.25s ease, box-shadow 0.25s ease;
+      cursor: grab;
+    }
+
+    .cerchio:active {
+      cursor: grabbing;
     }
 
     #neuroni {
@@ -201,27 +207,132 @@
 
     #frase {
       min-height: 36px;
-      font-size: clamp(18px, 2.6vw, 24px);
+      font-size: clamp(18px, 2.5vw, 23px);
       line-height: 1.4;
       color: var(--text);
       text-shadow: 0 0 14px rgba(250, 204, 21, 0.4);
     }
 
-    button {
+    button.primary {
       font-size: 18px;
-      padding: 14px 36px;
+      padding: 14px 40px;
       border-radius: 999px;
       border: 1px solid rgba(254, 240, 138, 0.88);
       background: radial-gradient(circle at 50% 0%, rgba(253, 224, 71, 0.62), rgba(202, 138, 4, 0.5));
       color: #fffbeb;
       font-weight: 700;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
       box-shadow: 0 0 28px rgba(250, 204, 21, 0.55), inset 0 0 14px rgba(254, 240, 138, 0.42);
       cursor: pointer;
     }
 
     button:active {
       transform: scale(0.96);
+    }
+
+    /* Menu a comparsa Interagisci */
+    .menu-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 4, 1, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 20;
+    }
+
+    .menu-backdrop.aperto {
+      display: flex;
+    }
+
+    .menu-hud {
+      width: min(380px, 100%);
+      padding: 24px 20px;
+      border-radius: 20px;
+      background: rgba(16, 12, 4, 0.96);
+      border: 1px solid rgba(254, 240, 138, 0.65);
+      box-shadow: 0 0 42px rgba(250, 204, 21, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .menu-titolo {
+      font-size: 13px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--accent-bright);
+    }
+
+    .menu-sezione-label {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(254, 240, 138, 0.68);
+      margin-top: 4px;
+    }
+
+    .modalita-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .chip {
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 9px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      background: rgba(250, 204, 21, 0.06);
+      color: rgba(254, 240, 138, 0.85);
+      cursor: pointer;
+    }
+
+    .chip.attiva {
+      background: rgba(250, 204, 21, 0.28);
+      border-color: var(--accent-bright);
+      color: var(--text);
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.35);
+    }
+
+    .menu-azioni {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .menu-btn {
+      font-size: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      background: rgba(250, 204, 21, 0.12);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .menu-btn.principale {
+      grid-column: 1 / -1;
+      background: radial-gradient(circle at 50% 0%, rgba(253, 224, 71, 0.55), rgba(202, 138, 4, 0.45));
+      border-color: var(--accent-bright);
+    }
+
+    .menu-chiudi {
+      margin-top: 2px;
+      font-size: 13px;
+      padding: 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(250, 204, 21, 0.32);
+      background: transparent;
+      color: rgba(254, 240, 138, 0.78);
+      cursor: pointer;
     }
 
     @keyframes rotazione {
@@ -266,19 +377,16 @@
 
     <div class="cerchio-wrap" id="hud-anello">
       <svg class="hud-svg" viewBox="0 0 400 400" aria-hidden="true">
-        <!-- Mirini laterali e assi -->
         <line x1="-110" y1="200" x2="16" y2="200" stroke="rgba(250,204,21,0.45)" stroke-width="1.2" />
         <line x1="384" y1="200" x2="510" y2="200" stroke="rgba(250,204,21,0.45)" stroke-width="1.2" />
         <line x1="200" y1="-16" x2="200" y2="12" stroke="rgba(250,204,21,0.35)" stroke-width="1.2" />
         <line x1="200" y1="388" x2="200" y2="416" stroke="rgba(250,204,21,0.35)" stroke-width="1.2" />
 
-        <!-- Scale graduate laterali -->
         <g stroke="rgba(254,240,138,0.42)" stroke-width="1">
           <path d="M -52 135 H -40 M -52 151 H -45 M -52 167 H -40 M -52 183 H -45 M -52 200 H -36 M -52 217 H -45 M -52 233 H -40 M -52 249 H -45 M -52 265 H -40" />
           <path d="M 452 135 H 440 M 452 151 H 445 M 452 167 H 440 M 452 183 H 445 M 452 200 H 436 M 452 217 H 445 M 452 233 H 440 M 452 249 H 445 M 452 265 H 440" />
         </g>
 
-        <!-- Anello esterno con parentesi -->
         <g class="svg-rotazione-lenta">
           <circle cx="200" cy="200" r="192" fill="none" stroke="rgba(250,204,21,0.28)" stroke-width="1.2" stroke-dasharray="14 10 4 10" />
           <path d="M 55 85 A 185 185 0 0 1 155 18" fill="none" stroke="rgba(254,240,138,0.75)" stroke-width="2.2" />
@@ -287,23 +395,83 @@
           <path d="M 55 315 A 185 185 0 0 0 155 382" fill="none" stroke="rgba(250,204,21,0.55)" stroke-width="1.6" />
         </g>
 
-        <!-- Tacche radiali generate da script -->
         <g id="tacche-radiali" class="svg-rotazione-inversa"></g>
       </svg>
 
       <div class="anello-esterno"></div>
       <div class="anello"></div>
-      <div class="cerchio" id="nucleo">
+      <div class="cerchio" id="nucleo" title="Trascina o tocca per stimolare la rete">
         <canvas id="neuroni" width="300" height="300"></canvas>
       </div>
     </div>
 
     <div id="frase">Pronto.</div>
 
-    <button onclick="parla()">Saluta Jarvis</button>
+    <button class="primary" onclick="apriMenu()">Interagisci</button>
   </main>
 
+  <div class="menu-backdrop" id="menu-interagisci" onclick="chiudiMenuBackdrop(event)">
+    <div class="menu-hud" role="dialog" aria-modal="true" aria-label="Comandi Jarvis">
+      <div class="menu-titolo">Seleziona Comando</div>
+
+      <div class="menu-azioni">
+        <button class="menu-btn principale" onclick="azioneMenu('saluta')">Saluta Jarvis</button>
+        <button class="menu-btn" onclick="azioneMenu('ora')">Ora</button>
+        <button class="menu-btn" onclick="azioneMenu('diagnostica')">Diagnostica</button>
+        <button class="menu-btn" onclick="azioneMenu('reset')">Reset</button>
+      </div>
+
+      <div class="menu-sezione-label">Modalità Rete Neurale</div>
+      <div class="modalita-bar" role="group" aria-label="Modalità neurale">
+        <button class="chip attiva" data-mode="calm" onclick="impostaModalita('calm', this)">Calm</button>
+        <button class="chip" data-mode="pulse" onclick="impostaModalita('pulse', this)">Pulse</button>
+        <button class="chip" data-mode="surge" onclick="impostaModalita('surge', this)">Surge</button>
+      </div>
+
+      <button class="menu-chiudi" onclick="chiudiMenu()">Chiudi</button>
+    </div>
+  </div>
+
   <script>
+    const hudStato = {
+      modalita: "calm",
+      impulsoManuale: 0,
+      dragOffsetX: 0,
+      dragOffsetY: 0
+    };
+
+    function apriMenu() {
+      document.getElementById("menu-interagisci").classList.add("aperto");
+    }
+
+    function chiudiMenu() {
+      document.getElementById("menu-interagisci").classList.remove("aperto");
+    }
+
+    function chiudiMenuBackdrop(e) {
+      if (e.target.id === "menu-interagisci") {
+        chiudiMenu();
+      }
+    }
+
+    function azioneMenu(tipo) {
+      chiudiMenu();
+      if (tipo === "saluta") parla();
+      else if (tipo === "ora") parlaOra();
+      else if (tipo === "diagnostica") parlaDiagnostica();
+      else if (tipo === "reset") resetHud();
+    }
+
+    function impostaModalita(mode, el) {
+      hudStato.modalita = mode;
+      document.querySelectorAll(".chip").forEach((c) => c.classList.remove("attiva"));
+      if (el) el.classList.add("attiva");
+      const statoEl = document.getElementById("stato-hud");
+      if (!document.getElementById("hud-anello").classList.contains("parlando")) {
+        statoEl.textContent = `Mode: ${mode.toUpperCase()} // Ready`;
+      }
+    }
+
     (function popolaTacche() {
       const gruppo = document.getElementById("tacche-radiali");
       const ns = "http://www.w3.org/2000/svg";
@@ -328,6 +496,7 @@
 
     (function avviaNeuroni3D() {
       const canvas = document.getElementById("neuroni");
+      const nucleo = document.getElementById("nucleo");
       const ctx = canvas.getContext("2d");
       const wrapEl = document.getElementById("hud-anello");
 
@@ -336,6 +505,29 @@
       canvas.width = size * dpr;
       canvas.height = size * dpr;
       ctx.scale(dpr, dpr);
+
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+
+      nucleo.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        hudStato.impulsoManuale = 1;
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        hudStato.dragOffsetX += (e.clientX - lastX) * 0.012;
+        hudStato.dragOffsetY += (e.clientY - lastY) * 0.012;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+
+      window.addEventListener("pointerup", () => {
+        dragging = false;
+      });
 
       const cx = size / 2;
       const cy = size / 2;
@@ -360,13 +552,19 @@
 
       function disegna() {
         const staParlando = wrapEl.classList.contains("parlando");
-        rotY += staParlando ? 0.024 : 0.0065;
-        rotX += staParlando ? 0.007 : 0.002;
+        const multMode = hudStato.modalita === "surge" ? 2.1 : hudStato.modalita === "pulse" ? 1.45 : 1;
+        hudStato.impulsoManuale = Math.max(0, hudStato.impulsoManuale - 0.025);
+
+        const energia = staParlando ? 1.85 : multMode + hudStato.impulsoManuale * 1.2;
+        rotY += (staParlando ? 0.024 : 0.0065 * multMode) + hudStato.dragOffsetX * 0.08;
+        rotX += (staParlando ? 0.007 : 0.002 * multMode) + hudStato.dragOffsetY * 0.08;
+        hudStato.dragOffsetX *= 0.9;
+        hudStato.dragOffsetY *= 0.9;
 
         ctx.clearRect(0, 0, size, size);
 
         const glow = ctx.createRadialGradient(cx, cy, 6, cx, cy, raggioSfera * 1.15);
-        glow.addColorStop(0, staParlando ? "rgba(254, 240, 138, 0.36)" : "rgba(250, 204, 21, 0.2)");
+        glow.addColorStop(0, energia > 1.3 ? "rgba(254, 240, 138, 0.38)" : "rgba(250, 204, 21, 0.2)");
         glow.addColorStop(1, "rgba(12, 9, 3, 0)");
         ctx.fillStyle = glow;
         ctx.beginPath();
@@ -385,7 +583,7 @@
           const z2 = z1 * cosX + p.y * sinX;
 
           const prospettiva = 1.65 / (1.65 - z2 * 0.55);
-          p.fase += staParlando ? 0.16 : 0.05;
+          p.fase += staParlando ? 0.16 : 0.05 * multMode;
 
           return {
             sx: cx + x1 * raggioSfera * prospettiva,
@@ -395,7 +593,7 @@
           };
         });
 
-        const soglia = staParlando ? 92 : 80;
+        const soglia = energia > 1.3 ? 92 : 80;
         for (let i = 0; i < proiettati.length; i++) {
           for (let j = i + 1; j < proiettati.length; j++) {
             const a = proiettati[i];
@@ -404,11 +602,11 @@
             if (d < soglia) {
               const prof = ((a.z + b.z) * 0.5 + 1) * 0.5;
               const impulso = 0.5 + 0.5 * Math.sin(a.fase + b.fase);
-              const alpha = (1 - d / soglia) * (0.14 + prof * (staParlando ? 0.72 : 0.42));
-              ctx.strokeStyle = staParlando
+              const alpha = (1 - d / soglia) * (0.14 + prof * (energia > 1.3 ? 0.72 : 0.42));
+              ctx.strokeStyle = energia > 1.3
                 ? `rgba(254, 240, 138, ${alpha * (0.65 + impulso * 0.35)})`
                 : `rgba(250, 204, 21, ${alpha})`;
-              ctx.lineWidth = staParlando ? 0.9 + impulso * 1.2 : 0.85;
+              ctx.lineWidth = energia > 1.3 ? 0.9 + impulso * 1.2 : 0.85;
               ctx.beginPath();
               ctx.moveTo(a.sx, a.sy);
               ctx.lineTo(b.sx, b.sy);
@@ -423,9 +621,9 @@
           .forEach((n) => {
             const prof = (n.z + 1) * 0.5;
             const lampo = 0.5 + 0.5 * Math.sin(n.fase);
-            const r = (1.5 + prof * 2.8) * (staParlando ? 1 + lampo * 0.55 : 1);
+            const r = (1.5 + prof * 2.8) * (energia > 1.3 ? 1 + lampo * 0.55 : 1);
 
-            ctx.fillStyle = staParlando
+            ctx.fillStyle = energia > 1.3
               ? `rgba(255, 251, 235, ${0.42 + prof * 0.58})`
               : `rgba(254, 240, 138, ${0.3 + prof * 0.65})`;
             ctx.beginPath();
@@ -439,22 +637,18 @@
       disegna();
     })();
 
-    function parla() {
-      const ora = new Date().getHours();
-      const saluto = (ora >= 6 && ora < 16) ? "Buongiorno" : "Buonasera";
-      const testo = `${saluto} signorina Marisol. Tutti i sistemi sono pronti.`;
-
+    function eseguiVoce(testo, etichettaStato) {
       const fraseEl = document.getElementById("frase");
       const wrapEl = document.getElementById("hud-anello");
       const statoEl = document.getElementById("stato-hud");
 
       fraseEl.textContent = testo;
       wrapEl.classList.add("parlando");
-      statoEl.textContent = "Neural Active // Speaking";
+      statoEl.textContent = etichettaStato || "Neural Active // Speaking";
 
       const fermaAnimazione = () => {
         wrapEl.classList.remove("parlando");
-        statoEl.textContent = "Standby // Neural System Ready";
+        statoEl.textContent = `Mode: ${hudStato.modalita.toUpperCase()} // Ready`;
         fraseEl.textContent = "";
       };
 
@@ -472,6 +666,32 @@
       window.__jarvisTimer = window.setTimeout(fermaAnimazione, durataStimaMs);
 
       window.speechSynthesis.speak(voce);
+    }
+
+    function parla() {
+      const ora = new Date().getHours();
+      const saluto = (ora >= 6 && ora < 16) ? "Buongiorno" : "Buonasera";
+      const testo = `${saluto} signorina Marisol. Tutti i sistemi sono pronti.`;
+      eseguiVoce(testo, "Neural Active // Speaking");
+    }
+
+    function parlaOra() {
+      const adesso = new Date();
+      const ore = String(adesso.getHours()).padStart(2, "0");
+      const minuti = String(adesso.getMinutes()).padStart(2, "0");
+      eseguiVoce(`Sono le ${ore} e ${minuti}, signorina Marisol.`, "Time Sync // Active");
+    }
+
+    function parlaDiagnostica() {
+      eseguiVoce("Diagnostica completata. Rete neurale stabile al cento per cento.", "Diagnostic // Nominal");
+    }
+
+    function resetHud() {
+      window.speechSynthesis.cancel();
+      window.clearTimeout(window.__jarvisTimer);
+      document.getElementById("hud-anello").classList.remove("parlando");
+      document.getElementById("frase").textContent = "Pronto.";
+      document.getElementById("stato-hud").textContent = `Mode: ${hudStato.modalita.toUpperCase()} // Ready`;
     }
   </script>
 </body>
