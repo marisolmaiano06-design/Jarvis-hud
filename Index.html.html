@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Jarvis Base</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      background: #06101d;
+      color: #dff3ff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      font-family: system-ui, sans-serif;
+    }
+    .cerchio {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      border: 4px solid #38bdf8;
+      box-shadow: 0 0 30px #38bdf8;
+    }
+    button {
+      font-size: 18px;
+      padding: 14px 24px;
+      border-radius: 12px;
+      border: 0;
+      background: #38bdf8;
+      color: #04101c;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="cerchio"></div>
+  <div id="frase">Pronto.</div>
+  <button onclick="parla()">Saluta Jarvis</button>
+
+  <script>
+    function parla() {
+      const testo = "Buonasera signorina Marisol. Tutti i sistemi sono pronti.";
+      document.getElementById("frase").textContent = testo;
+      const voce = new SpeechSynthesisUtterance(testo);
+      voce.lang = "it-IT";
+      speechSynthesis.speak(voce);
+    }
+  </script>
+</body>
+</html>
