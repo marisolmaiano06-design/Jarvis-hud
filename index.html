@@ -444,7 +444,7 @@
       <div class="menu-azioni">
         <button class="menu-btn" onclick="azioneMenu('ora')">Ora</button>
         <button class="menu-btn" onclick="azioneMenu('diagnostica')">Diagnostica</button>
-        <button class="menu-btn full" onclick="azioneMenu('reset')">Reset</button>
+        <button class="menu-btn full" onclick="azioneMenu('promemoria')">Promemoria</button>
       </div>
 
       <div class="menu-sezione-label">Modalità Rete Neurale</div>
@@ -485,7 +485,7 @@
       chiudiMenu();
       if (tipo === "ora") parlaOra();
       else if (tipo === "diagnostica") parlaDiagnostica();
-      else if (tipo === "reset") resetHud();
+      else if (tipo === "promemoria") parlaPromemoria();
     }
 
     function impostaModalita(mode, el) {
@@ -714,7 +714,6 @@
             ctx.fill();
           });
 
-        // Scariche elettriche (fulmini)
         ctx.save();
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
@@ -794,13 +793,8 @@
       eseguiVoce("Diagnostica completata. Rete neurale stabile al cento per cento.", "Diagnostic // Nominal");
     }
 
-    function resetHud() {
-      window.speechSynthesis.cancel();
-      window.clearTimeout(window.__jarvisTimer);
-      hudStato.scariche = [];
-      document.getElementById("hud-anello").classList.remove("parlando");
-      document.getElementById("frase").textContent = "Pronto.";
-      document.getElementById("stato-hud").textContent = `Mode: ${hudStato.modalita.toUpperCase()} // Ready`;
+    function parlaPromemoria() {
+      eseguiVoce("Signorina, non ha impegni, deve solo studiare, smetta di perder tempo.", "Reminder // Active");
     }
   </script>
 </body>
