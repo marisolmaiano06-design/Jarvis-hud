@@ -238,6 +238,13 @@
       gap: 10px;
     }
 
+    .riga-superiore {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
     button.saluta-sopra {
       font-size: 13px;
       padding: 9px 22px;
@@ -250,6 +257,29 @@
       text-transform: uppercase;
       box-shadow: 0 0 16px rgba(250, 204, 21, 0.25);
       cursor: pointer;
+    }
+
+    button.allarme-triangolo {
+      width: 48px;
+      height: 44px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.45));
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+
+    button.allarme-triangolo:hover {
+      filter: drop-shadow(0 0 16px rgba(239, 68, 68, 0.85));
+    }
+
+    button.allarme-triangolo svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
     }
 
     button.primary {
@@ -436,7 +466,7 @@
 
       <div class="anello-esterno"></div>
       <div class="anello"></div>
-      <div class="cerchio" id="nucleo" title="Trascina o tocca per scariche elettriche — tieni premuto 5s per allarme">
+      <div class="cerchio" id="nucleo" title="Trascina o tocca per scariche elettriche">
         <canvas id="neuroni" width="300" height="300"></canvas>
       </div>
     </div>
@@ -444,7 +474,25 @@
     <div id="frase">Pronto.</div>
 
     <div class="azioni-esterne">
-      <button class="saluta-sopra" onclick="parla()">Saluta Jarvis</button>
+      <div class="riga-superiore">
+        <button class="saluta-sopra" onclick="parla()">Saluta Jarvis</button>
+        <button class="allarme-triangolo" type="button" onclick="attivaAllarmeAttacco()" aria-label="Attiva allarme" title="Attiva allarme">
+          <svg viewBox="0 0 120 106" aria-hidden="true">
+            <path
+              d="M 51 11 C 55 4 65 4 69 11 L 112 86 C 116 93 111 101 103 101 L 17 101 C 9 101 4 93 8 86 Z"
+              fill="rgba(16, 12, 4, 0.9)"
+              stroke="#fef08a"
+              stroke-width="7"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M 60 33 C 56 33 54 36 54 40 L 56 67 C 56 70 58 72 60 72 C 62 72 64 70 64 67 L 66 40 C 66 36 64 33 60 33 Z"
+              fill="#fef08a"
+            />
+            <circle cx="60" cy="84" r="6" fill="#fef08a" />
+          </svg>
+        </button>
+      </div>
       <button class="primary" onclick="apriMenu()">Interagisci</button>
     </div>
   </main>
@@ -480,7 +528,6 @@
     };
 
     let audioCtxAllarme = null;
-    let timerAllarmeNucleo = null;
     let timerVoceAttacco = null;
 
     function apriMenu() {
@@ -514,44 +561,63 @@
       }
     }
 
-    function suonaAllarme(durataSec = 1.6) {
+    function sbloccaAudioAllarme() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-
+        if (!AudioCtx) return null;
         if (!audioCtxAllarme) {
           audioCtxAllarme = new AudioCtx();
         }
         if (audioCtxAllarme.state === "suspended") {
           audioCtxAllarme.resume();
         }
+        return audioCtxAllarme;
+      } catch (_) {
+        return null;
+      }
+    }
 
-        const now = audioCtxAllarme.currentTime;
-        const osc = audioCtxAllarme.createOscillator();
-        const gain = audioCtxAllarme.createGain();
+    async function suonaAllarme(durataSec = 3.2) {
+      try {
+        const ctx = sbloccaAudioAllarme();
+        if (!ctx) return;
+        if (ctx.state === "suspended") {
+          await ctx.resume();
+        }
+
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
 
         osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(780, now);
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(2400, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
 
         const step = 0.24;
         const ripetizioni = Math.floor(durataSec / step);
         for (let i = 0; i < ripetizioni; i++) {
           const t = now + i * step;
           osc.frequency.setValueAtTime(i % 2 === 0 ? 780 : 1080, t);
-          gain.gain.setValueAtTime(0.001, t);
-          gain.gain.exponentialRampToValueAtTime(0.14, t + 0.03);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + step - 0.03);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(0.28, t + 0.025);
+          gain.gain.linearRampToValueAtTime(0.0001, t + step - 0.025);
         }
 
-        osc.connect(gain);
-        gain.connect(audioCtxAllarme.destination);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
 
         osc.start(now);
-        osc.stop(now + durataSec);
+        osc.stop(now + durataSec + 0.05);
       } catch (_) {}
     }
 
     function attivaAllarmeAttacco() {
+      sbloccaAudioAllarme();
+
       const wrapEl = document.getElementById("hud-anello");
       const statoEl = document.getElementById("stato-hud");
       const fraseEl = document.getElementById("frase");
@@ -561,7 +627,7 @@
       statoEl.textContent = "BREACH DETECTED // ALARM ACTIVE";
       fraseEl.textContent = "Allarme di sicurezza attivato...";
 
-      const durataAllarmeMs = 1600;
+      const durataAllarmeMs = 3200;
       suonaAllarme(durataAllarmeMs / 1000);
 
       window.clearTimeout(timerVoceAttacco);
@@ -655,12 +721,8 @@
         };
       }
 
-      function annullaLongPress() {
-        window.clearTimeout(timerAllarmeNucleo);
-        timerAllarmeNucleo = null;
-      }
-
       nucleo.addEventListener("pointerdown", (e) => {
+        sbloccaAudioAllarme();
         dragging = true;
         lastX = e.clientX;
         lastY = e.clientY;
@@ -668,11 +730,6 @@
         nucleo.classList.add("scarica");
         const pt = coordinateCanvas(e);
         creaFulmine(pt.x, pt.y, 6);
-
-        annullaLongPress();
-        timerAllarmeNucleo = window.setTimeout(() => {
-          attivaAllarmeAttacco();
-        }, 5000);
       });
 
       window.addEventListener("pointermove", (e) => {
@@ -695,7 +752,6 @@
       const fermaInterazioneNucleo = () => {
         dragging = false;
         nucleo.classList.remove("scarica");
-        annullaLongPress();
       };
 
       window.addEventListener("pointerup", fermaInterazioneNucleo);
@@ -882,6 +938,7 @@
     }
 
     function parla() {
+      sbloccaAudioAllarme();
       const ora = new Date().getHours();
       const saluto = (ora >= 6 && ora < 16) ? "Buongiorno" : "Buonasera";
       const testo = `${saluto} signorina Marisol. Tutti i sistemi sono pronti.`;
