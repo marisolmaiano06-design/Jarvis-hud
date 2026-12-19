@@ -162,7 +162,10 @@
 
   <script>
     function parla() {
-      const testo = "Buonasera signorina Marisol. Tutti i sistemi sono pronti.";
+      const ora = new Date().getHours();
+const saluto = (ora >= 6 && ora < 16) ? "Buongiorno" : "Buonasera";
+const testo = `${saluto} signorina Marisol. Tutti i sistemi sono pronti.`;
+
       const fraseEl = document.getElementById("frase");
       const wrapEl = document.getElementById("hud-anello");
 
