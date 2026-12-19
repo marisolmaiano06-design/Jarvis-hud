@@ -42,42 +42,27 @@
 
   <script>
     
-function parla() {
-  const testo = "Buonasera signorina Marisol. Tutti i sistemi sono pronti.";
-  document.getElementById("frase").textContent = testo;
 
+function mostraVoci() {
   const synth = window.speechSynthesis;
-  synth.cancel();
 
-  function pronuncia() {
+  function elenco() {
     const voci = synth.getVoices();
 
-    // Cerca una voce maschile italiana
-    const voceMaschile = voci.find(v =>
-      v.lang.startsWith("it") &&
-      /male|maschile|luca|paolo/i.test(v.name)
-    ) || voci.find(v => v.lang.startsWith("it"));
+    const italiane = voci.filter(v =>
+      v.lang.toLowerCase().startsWith("it")
+    );
 
-    const messaggio = new SpeechSynthesisUtterance(testo);
-
-    messaggio.lang = "it-IT";
-    messaggio.rate = 0.88;
-    messaggio.pitch = 0.75;
-    messaggio.volume = 1;
-
-    if (voceMaschile) {
-      messaggio.voice = voceMaschile;
-    }
-
-    synth.speak(messaggio);
+    document.getElementById("frase").textContent =
+      italiane.length
+        ? italiane.map(v => v.name + " (" + v.lang + ")").join("\n")
+        : "Nessuna voce italiana trovata";
   }
 
-  if (synth.getVoices().length > 0) {
-    pronuncia();
-  } else {
-    synth.onvoiceschanged = pronuncia;
-  }
+  elenco();
+  synth.onvoiceschanged = elenco;
 }
+
 
 
 
