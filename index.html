@@ -219,9 +219,17 @@
       text-shadow: 0 0 14px rgba(250, 204, 21, 0.4);
     }
 
+    .controlli-principali {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
     button.primary {
       font-size: 18px;
-      padding: 14px 40px;
+      padding: 14px 36px;
       border-radius: 999px;
       border: 1px solid rgba(254, 240, 138, 0.88);
       background: radial-gradient(circle at 50% 0%, rgba(253, 224, 71, 0.62), rgba(202, 138, 4, 0.5));
@@ -230,6 +238,20 @@
       letter-spacing: 0.08em;
       text-transform: uppercase;
       box-shadow: 0 0 28px rgba(250, 204, 21, 0.55), inset 0 0 14px rgba(254, 240, 138, 0.42);
+      cursor: pointer;
+    }
+
+    button.mini-saluta {
+      font-size: 13px;
+      padding: 11px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(254, 240, 138, 0.65);
+      background: rgba(250, 204, 21, 0.14);
+      color: var(--accent-bright);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.25);
       cursor: pointer;
     }
 
@@ -405,14 +427,17 @@
 
       <div class="anello-esterno"></div>
       <div class="anello"></div>
-      <div class="cerchio" id="nucleo" title="Trascina o tocca per scariche elettriche">
+      <div class="cerchio" id="nucleo" title="Tocca o trascina per scariche elettriche">
         <canvas id="neuroni" width="300" height="300"></canvas>
       </div>
     </div>
 
     <div id="frase">Pronto.</div>
 
-    <button class="primary" onclick="apriMenu()">Interagisci</button>
+    <div class="controlli-principali">
+      <button class="primary" onclick="apriMenu()">Interagisci</button>
+      <button class="mini-saluta" onclick="parla()" title="Saluta Jarvis">Saluta</button>
+    </div>
   </main>
 
   <div class="menu-backdrop" id="menu-interagisci" onclick="chiudiMenuBackdrop(event)">
@@ -571,8 +596,10 @@
 
       window.addEventListener("pointermove", (e) => {
         if (!dragging) return;
-        hudStato.dragOffsetX += (e.clientX - lastX) * 0.012;
-        hudStato.dragOffsetY += (e.clientY - lastY) * 0.012;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        hudStato.dragOffsetX += dx * 0.012;
+        hudStato.dragOffsetY += dy * 0.012;
         lastX = e.clientX;
         lastY = e.clientY;
 
@@ -694,7 +721,6 @@
             ctx.fill();
           });
 
-        // Scariche elettriche (fulmini)
         ctx.save();
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
