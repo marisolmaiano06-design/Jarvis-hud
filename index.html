@@ -44,42 +44,18 @@
     
 
 
+
 function parla() {
   const testo = "Buonasera signorina Marisol. Tutti i sistemi sono pronti.";
 
   document.getElementById("frase").textContent = testo;
 
-  const synth = window.speechSynthesis;
-  synth.cancel();
+  window.speechSynthesis.cancel();
 
-  function pronuncia() {
-    const voci = synth.getVoices();
+  const voce = new SpeechSynthesisUtterance(testo);
+  voce.lang = "it-IT";
 
-    // Cerca prima la voce maschile italiana
-    const voce = voci.find(v =>
-      v.lang.toLowerCase().startsWith("it") &&
-      /male|maschio|maschile/i.test(v.name + " " + v.voiceURI)
-    );
-
-    const messaggio = new SpeechSynthesisUtterance(testo);
-    messaggio.lang = "it-IT";
-    messaggio.rate = 0.9;
-    messaggio.pitch = 1;
-
-    if (voce) {
-      messaggio.voice = voce;
-    }
-
-    synth.speak(messaggio);
-  }
-
-  let voci = synth.getVoices();
-
-  if (voci.length > 0) {
-    pronuncia();
-  } else {
-    synth.onvoiceschanged = pronuncia;
-  }
+  window.speechSynthesis.speak(voce);
 }
 
 
