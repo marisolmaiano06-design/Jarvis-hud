@@ -219,6 +219,27 @@
       text-shadow: 0 0 14px rgba(250, 204, 21, 0.4);
     }
 
+    .azioni-esterne {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    button.saluta-sopra {
+      font-size: 13px;
+      padding: 9px 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(254, 240, 138, 0.65);
+      background: rgba(250, 204, 21, 0.14);
+      color: var(--accent-bright);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.25);
+      cursor: pointer;
+    }
+
     button.primary {
       font-size: 18px;
       padding: 14px 40px;
@@ -323,10 +344,8 @@
       cursor: pointer;
     }
 
-    .menu-btn.principale {
+    .menu-btn.full {
       grid-column: 1 / -1;
-      background: radial-gradient(circle at 50% 0%, rgba(253, 224, 71, 0.55), rgba(202, 138, 4, 0.45));
-      border-color: var(--accent-bright);
     }
 
     .menu-chiudi {
@@ -412,7 +431,10 @@
 
     <div id="frase">Pronto.</div>
 
-    <button class="primary" onclick="apriMenu()">Interagisci</button>
+    <div class="azioni-esterne">
+      <button class="saluta-sopra" onclick="parla()">Saluta Jarvis</button>
+      <button class="primary" onclick="apriMenu()">Interagisci</button>
+    </div>
   </main>
 
   <div class="menu-backdrop" id="menu-interagisci" onclick="chiudiMenuBackdrop(event)">
@@ -420,10 +442,9 @@
       <div class="menu-titolo">Seleziona Comando</div>
 
       <div class="menu-azioni">
-        <button class="menu-btn principale" onclick="azioneMenu('saluta')">Saluta Jarvis</button>
         <button class="menu-btn" onclick="azioneMenu('ora')">Ora</button>
         <button class="menu-btn" onclick="azioneMenu('diagnostica')">Diagnostica</button>
-        <button class="menu-btn" onclick="azioneMenu('reset')">Reset</button>
+        <button class="menu-btn full" onclick="azioneMenu('reset')">Reset</button>
       </div>
 
       <div class="menu-sezione-label">Modalità Rete Neurale</div>
@@ -462,8 +483,7 @@
 
     function azioneMenu(tipo) {
       chiudiMenu();
-      if (tipo === "saluta") parla();
-      else if (tipo === "ora") parlaOra();
+      if (tipo === "ora") parlaOra();
       else if (tipo === "diagnostica") parlaDiagnostica();
       else if (tipo === "reset") resetHud();
     }
