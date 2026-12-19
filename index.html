@@ -529,6 +529,7 @@
 
     let audioCtxAllarme = null;
     let timerVoceAttacco = null;
+    let vocePronta = false;
 
     function apriMenu() {
       document.getElementById("menu-interagisci").classList.add("aperto");
@@ -559,6 +560,24 @@
       if (!document.getElementById("hud-anello").classList.contains("parlando")) {
         statoEl.textContent = `Mode: ${mode.toUpperCase()} // Ready`;
       }
+    }
+
+    function preparaVoce() {
+      try {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.getVoices();
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+        if (!vocePronta && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+          const warmup = new SpeechSynthesisUtterance(" ");
+          warmup.lang = "it-IT";
+          warmup.volume = 0;
+          warmup.onend = () => { vocePronta = true; };
+          warmup.onerror = () => { vocePronta = true; };
+          window.speechSynthesis.speak(warmup);
+        }
+      } catch (_) {}
     }
 
     function sbloccaAudioAllarme() {
@@ -612,10 +631,17 @@
 
         osc.start(now);
         osc.stop(now + durataSec + 0.05);
+
+        osc.onended = () => {
+          if (audioCtxAllarme && audioCtxAllarme.state === "running") {
+            audioCtxAllarme.suspend().catch(() => {});
+          }
+        };
       } catch (_) {}
     }
 
     function attivaAllarmeAttacco() {
+      preparaVoce();
       sbloccaAudioAllarme();
 
       const wrapEl = document.getElementById("hud-anello");
@@ -637,7 +663,7 @@
           "Signorina, sono stati superati i sistemi di controllo, si vada a preparare, siamo sotto attacco.",
           "Threat Alert // Under Attack"
         );
-      }, durataAllarmeMs);
+      }, durataAllarmeMs + 150);
     }
 
     (function popolaTacche() {
@@ -722,6 +748,7 @@
       }
 
       nucleo.addEventListener("pointerdown", (e) => {
+        preparaVoce();
         sbloccaAudioAllarme();
         dragging = true;
         lastX = e.clientX;
@@ -921,11 +948,18 @@
         fraseEl.textContent = "";
       };
 
-      window.speechSynthesis.cancel();
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+
       const voce = new SpeechSynthesisUtterance(testo);
       voce.lang = "it-IT";
       voce.rate = 1;
       voce.pitch = 1;
+      vocePronta = true;
 
       voce.onend = fermaAnimazione;
       voce.onerror = fermaAnimazione;
@@ -938,6 +972,7 @@
     }
 
     function parla() {
+      preparaVoce();
       sbloccaAudioAllarme();
       const ora = new Date().getHours();
       const saluto = (ora >= 6 && ora < 16) ? "Buongiorno" : "Buonasera";
