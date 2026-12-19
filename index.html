@@ -1,66 +1,192 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Jarvis Base</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S. HUD</title>
   <style>
+    :root {
+      --bg: #040914;
+      --panel: rgba(12, 28, 52, 0.72);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.25);
+      --text: #e2f1ff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      height: 100vh;
-      background: #06101d;
-      color: #dff3ff;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.16), transparent 55%),
+        var(--bg);
+      color: var(--text);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 24px;
-      font-family: system-ui, sans-serif;
+      padding: 24px;
+      font-family: system-ui, -apple-system, sans-serif;
     }
-    .cerchio {
-      width: 150px;
-      height: 150px;
+
+    .hud {
+      width: min(420px, 100%);
+      padding: 32px 24px;
+      border-radius: 24px;
+      background: var(--panel);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      text-align: center;
+    }
+
+    .titolo {
+      letter-spacing: 0.28em;
+      font-size: 13px;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .cerchio-wrap {
+      position: relative;
+      width: 184px;
+      height: 184px;
+      display: grid;
+      place-items: center;
+    }
+
+    .anello {
+      position: absolute;
+      inset: 0;
       border-radius: 50%;
-      border: 4px solid #38bdf8;
-      box-shadow: 0 0 30px #38bdf8;
+      border: 2px dashed rgba(56, 189, 248, 0.55);
+      animation: rotazione 14s linear infinite;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
+
+    .cerchio {
+      width: 142px;
+      height: 142px;
+      border-radius: 50%;
+      border: 3px solid var(--accent);
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.24), rgba(4, 9, 20, 0.9));
+      box-shadow: 0 0 28px var(--accent-soft), inset 0 0 22px var(--accent-soft);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    /* Pulsazione attiva solo mentre Jarvis parla */
+    .cerchio-wrap.parlando .anello {
+      border-style: solid;
+      border-width: 3px;
+      border-color: var(--accent);
+      animation:
+        rotazione 6s linear infinite,
+        pulsa-anello 0.9s ease-in-out infinite;
+    }
+
+    .cerchio-wrap.parlando .cerchio {
+      animation: pulsa-nucleo 0.9s ease-in-out infinite;
+    }
+
+    #frase {
+      min-height: 48px;
+      font-size: 17px;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
     button {
-      font-size: 18px;
-      padding: 14px 24px;
-      border-radius: 12px;
-      border: 0;
-      background: #38bdf8;
-      color: #04101c;
+      font-size: 16px;
+      padding: 14px 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #03111f;
       font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    @keyframes rotazione {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulsa-anello {
+      0%, 100% {
+        box-shadow: 0 0 18px rgba(56, 189, 248, 0.35), 0 0 0 0 rgba(56, 189, 248, 0.45);
+        filter: brightness(1);
+      }
+      50% {
+        box-shadow: 0 0 42px rgba(56, 189, 248, 0.9), 0 0 0 14px rgba(56, 189, 248, 0);
+        filter: brightness(1.35);
+      }
+    }
+
+    @keyframes pulsa-nucleo {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 28px var(--accent-soft), inset 0 0 22px var(--accent-soft);
+      }
+      50% {
+        transform: scale(1.09);
+        box-shadow: 0 0 54px rgba(56, 189, 248, 0.85), inset 0 0 32px rgba(56, 189, 248, 0.55);
+      }
     }
   </style>
 </head>
 <body>
-  <div class="cerchio"></div>
-  <div id="frase">Pronto.</div>
-  <button onclick="parla()">Saluta Jarvis</button>
+  <main class="hud">
+    <div class="titolo">J.A.R.V.I.S. // Online</div>
+
+    <div class="cerchio-wrap" id="hud-anello">
+      <div class="anello"></div>
+      <div class="cerchio" id="nucleo"></div>
+    </div>
+
+    <div id="frase">Pronto.</div>
+
+    <button onclick="parla()">Saluta Jarvis</button>
+  </main>
 
   <script>
-    
+    function parla() {
+      const testo = "Buonasera signorina Marisol. Tutti i sistemi sono pronti.";
+      const fraseEl = document.getElementById("frase");
+      const wrapEl = document.getElementById("hud-anello");
 
+      fraseEl.textContent = testo;
+      wrapEl.classList.add("parlando");
 
+      const fermaAnimazione = () => wrapEl.classList.remove("parlando");
 
-function parla() {
-  const testo = "Buonasera signorina Marisol. Tutti i sistemi sono pronti.";
+      window.speechSynthesis.cancel();
+      const voce = new SpeechSynthesisUtterance(testo);
+      voce.lang = "it-IT";
+      voce.rate = 1;
+      voce.pitch = 1;
 
-  document.getElementById("frase").textContent = testo;
+      voce.onend = fermaAnimazione;
+      voce.onerror = fermaAnimazione;
 
-  window.speechSynthesis.cancel();
+      // Sicurezza su iPadOS se onend non viene sempre emesso
+      const durataStimaMs = Math.max(2500, testo.length * 85);
+      window.clearTimeout(window.__jarvisTimer);
+      window.__jarvisTimer = window.setTimeout(fermaAnimazione, durataStimaMs);
 
-  const voce = new SpeechSynthesisUtterance(testo);
-  voce.lang = "it-IT";
-
-  window.speechSynthesis.speak(voce);
-}
-
-
-
-
+      window.speechSynthesis.speak(voce);
+    }
   </script>
 </body>
 </html>
