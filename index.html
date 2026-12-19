@@ -169,7 +169,11 @@
       fraseEl.textContent = testo;
       wrapEl.classList.add("parlando");
 
-      const fermaAnimazione = () => wrapEl.classList.remove("parlando");
+      const fermaAnimazione = () => {
+  wrapEl.classList.remove("parlando");
+  fraseEl.textContent = ""; // oppure "Pronto." se preferisci un testo fisso
+};
+
 
       window.speechSynthesis.cancel();
       const voce = new SpeechSynthesisUtterance(testo);
