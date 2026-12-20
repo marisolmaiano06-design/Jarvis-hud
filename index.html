@@ -596,7 +596,7 @@
       }
     }
 
-        async function suonaAllarme(durataSec = 3.2) {
+            async function suonaAllarme(durataSec = 3.2) {
       try {
         const ctx = sbloccaAudioAllarme();
         if (!ctx) return;
@@ -605,81 +605,64 @@
         }
 
         const now = ctx.currentTime;
-        const oscA = ctx.createOscillator();
-        const oscB = ctx.createOscillator();
-        const sub = ctx.createOscillator();
-
-        const filter = ctx.createBiquadFilter();
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const bandpass = ctx.createBiquadFilter();
+        const shaper = ctx.createWaveShaper();
         const masterGain = ctx.createGain();
 
-        // Klaxon industriale: sawtooth accoppiate + sub grave
-        oscA.type = "sawtooth";
-        oscB.type = "sawtooth";
-        oscB.detune.setValueAtTime(14, now);
-        oscA.detune.setValueAtTime(-14, now);
+        // Timbro buzzer/klaxon secco e ruvido
+        osc1.type = "sawtooth";
+        osc2.type = "square";
+        osc2.detune.setValueAtTime(9, now);
 
-        sub.type = "square";
+        // Leggera saturazione per il "graffio" da allarme del video
+        const curve = new Float32Array(256);
+        for (let i = 0; i < 256; i++) {
+          const x = (i * 2) / 256 - 1;
+          curve[i] = Math.tanh(x * 2.6);
+        }
+        shaper.curve = curve;
 
-        filter.type = "lowpass";
-        filter.Q.setValueAtTime(5.5, now);
+        bandpass.type = "bandpass";
+        bandpass.frequency.setValueAtTime(1150, now);
+        bandpass.Q.setValueAtTime(1.4, now);
 
         masterGain.gain.setValueAtTime(0.0001, now);
 
-        // Battute stile fabbrica: colpo deciso + coda metallica
-        const colpo = 0.82;
-        const pausa = 0.26;
-        const passo = colpo + pausa;
-        let t = now;
+        // Cadenza a colpi netti (~0.62s a ciclo)
+        const ciclo = 0.62;
+        const durataColpo = 0.36;
         const fine = now + durataSec;
 
-        while (t < fine) {
-          const tColpoFine = Math.min(fine, t + colpo);
+        for (let t = now; t < fine; t += ciclo) {
+          const tFine = Math.min(fine, t + durataColpo);
 
-          // Attacco rapido, leggero "drop" di fabbrica
-          oscA.frequency.setValueAtTime(255, t);
-          oscA.frequency.exponentialRampToValueAtTime(178, tColpoFine);
+          osc1.frequency.setValueAtTime(420, t);
+          osc1.frequency.linearRampToValueAtTime(365, tFine);
 
-          oscB.frequency.setValueAtTime(255, t);
-          oscB.frequency.exponentialRampToValueAtTime(178, tColpoFine);
+          osc2.frequency.setValueAtTime(210, t);
+          osc2.frequency.linearRampToValueAtTime(182, tFine);
 
-          sub.frequency.setValueAtTime(127, t);
-          sub.frequency.exponentialRampToValueAtTime(89, tColpoFine);
-
-          // Apertura del filtro sul colpo e chiusura sul decadimento
-          filter.frequency.setValueAtTime(420, t);
-          filter.frequency.exponentialRampToValueAtTime(1850, t + 0.09);
-          filter.frequency.exponentialRampToValueAtTime(520, tColpoFine);
-
-          // Volume del singolo klaxon
           masterGain.gain.setValueAtTime(0.0001, t);
-          masterGain.gain.linearRampToValueAtTime(0.32, t + 0.035);
-          masterGain.gain.setValueAtTime(0.24, t + Math.min(0.35, colpo * 0.45));
-          masterGain.gain.exponentialRampToValueAtTime(0.001, tColpoFine);
-
-          t += passo;
+          masterGain.gain.linearRampToValueAtTime(0.32, t + 0.015);
+          masterGain.gain.setValueAtTime(0.28, Math.max(t + 0.02, tFine - 0.05));
+          masterGain.gain.exponentialRampToValueAtTime(0.0001, tFine);
         }
 
-        const subGain = ctx.createGain();
-        subGain.gain.setValueAtTime(0.35, now);
-
-        oscA.connect(filter);
-        oscB.connect(filter);
-        sub.connect(subGain);
-        subGain.connect(filter);
-
-        filter.connect(masterGain);
+        osc1.connect(shaper);
+        osc2.connect(shaper);
+        shaper.connect(bandpass);
+        bandpass.connect(masterGain);
         masterGain.connect(ctx.destination);
 
-        oscA.start(now);
-        oscB.start(now);
-        sub.start(now);
+        const stopAt = now + durataSec + 0.05;
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(stopAt);
+        osc2.stop(stopAt);
 
-        const stopAt = now + durataSec + 0.06;
-        oscA.stop(stopAt);
-        oscB.stop(stopAt);
-        sub.stop(stopAt);
-
-        oscA.onended = () => {
+        osc1.onended = () => {
           if (audioCtxAllarme && audioCtxAllarme.state === "running") {
             audioCtxAllarme.suspend().catch(() => {});
           }
