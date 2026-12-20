@@ -1068,7 +1068,7 @@
       sbloccaAudioAllarme();
       const ora = new Date().getHours();
       const saluto = (ora >= 6 && ora < 16) ? "Buongiorno" : "Buonasera";
-      const testo = `${saluto} signorina Marisol. Tutti i sistemi sono pronti.`;
+      const testo = `${saluto} signorina Maiano. Tutti i sistemi sono pronti.`;
       eseguiVoce(testo, "Neural Active // Speaking");
     }
 
@@ -1076,7 +1076,7 @@
       const adesso = new Date();
       const ore = String(adesso.getHours()).padStart(2, "0");
       const minuti = String(adesso.getMinutes()).padStart(2, "0");
-      eseguiVoce(`Sono le ${ore} e ${minuti}, signorina Marisol.`, "Time Sync // Active");
+      eseguiVoce(`Sono le ${ore} e ${minuti}, signorina Maiano.`, "Time Sync // Active");
     }
 
     function parlaDiagnostica() {
