@@ -589,6 +589,19 @@
       } catch (_) {}
     }
 
+    function scegliVoceItaliana() {
+      try {
+        const voci = window.speechSynthesis.getVoices() || [];
+        return (
+          voci.find((v) => v.lang && v.lang.toLowerCase().startsWith("it-it")) ||
+          voci.find((v) => v.lang && v.lang.toLowerCase().startsWith("it")) ||
+          null
+        );
+      } catch (_) {
+        return null;
+      }
+    }
+
     function sbloccaAudioAllarme() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -729,7 +742,6 @@
 
       if (ultimoMovimentoNucleoTs > 0) {
         const delta = oraMs - ultimoMovimentoNucleoTs;
-        // Piccola tolleranza di 350ms tra un evento e l'altro per non azzerare durante un giro
         if (delta <= 350) {
           tempoMovimentoNucleoMs += delta;
         } else {
@@ -1024,6 +1036,8 @@
       const statoEl = document.getElementById("stato-hud");
 
       window.clearTimeout(window.__jarvisTimer);
+      window.clearTimeout(window.__jarvisSpeakTimer);
+
       fraseEl.textContent = testo;
       wrapEl.classList.add("parlando");
       statoEl.textContent = etichettaStato || "Neural Active // Speaking";
@@ -1038,30 +1052,50 @@
         if (typeof onFine === "function") onFine();
       };
 
-      const durataStimaMs = Math.max(3200, testo.length * 95);
+      const durataStimaMs = Math.max(3600, testo.length * 105);
       window.__jarvisTimer = window.setTimeout(fermaAnimazione, durataStimaMs);
+
+      const avviaSpeak = () => {
+        try {
+          if (!("speechSynthesis" in window)) return;
+
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+
+          const voce = new SpeechSynthesisUtterance(testo);
+          const voceIt = scegliVoceItaliana();
+          if (voceIt) voce.voice = voceIt;
+          voce.lang = "it-IT";
+          voce.rate = 1;
+          voce.pitch = 1;
+
+          window.__jarvisUtterance = voce;
+
+          voce.onstart = () => {
+            fraseEl.textContent = testo;
+          };
+          voce.onend = () => {
+            window.__jarvisUtterance = null;
+            fermaAnimazione();
+          };
+          voce.onerror = () => {
+            window.__jarvisUtterance = null;
+            fermaAnimazione();
+          };
+
+          window.speechSynthesis.speak(voce);
+        } catch (_) {}
+      };
 
       try {
         if (!("speechSynthesis" in window)) return;
         if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
           window.speechSynthesis.cancel();
+          window.__jarvisSpeakTimer = window.setTimeout(avviaSpeak, 60);
+        } else {
+          avviaSpeak();
         }
-        if (window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
-        }
-
-        const voce = new SpeechSynthesisUtterance(testo);
-        voce.lang = "it-IT";
-        voce.rate = 1;
-        voce.pitch = 1;
-
-        voce.onstart = () => {
-          fraseEl.textContent = testo;
-        };
-        voce.onend = fermaAnimazione;
-        voce.onerror = fermaAnimazione;
-
-        window.speechSynthesis.speak(voce);
       } catch (_) {}
     }
 
