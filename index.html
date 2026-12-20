@@ -596,7 +596,7 @@
       }
     }
 
-            async function suonaAllarme(durataSec = 3.2) {
+                async function suonaAllarme(durataSec = 3.2) {
       try {
         const ctx = sbloccaAudioAllarme();
         if (!ctx) return;
@@ -605,64 +605,46 @@
         }
 
         const now = ctx.currentTime;
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        const bandpass = ctx.createBiquadFilter();
-        const shaper = ctx.createWaveShaper();
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
         const masterGain = ctx.createGain();
 
-        // Timbro buzzer/klaxon secco e ruvido
-        osc1.type = "sawtooth";
-        osc2.type = "square";
-        osc2.detune.setValueAtTime(9, now);
+        // Allarme elettronico acuto e martellante come nel video
+        osc.type = "square";
 
-        // Leggera saturazione per il "graffio" da allarme del video
-        const curve = new Float32Array(256);
-        for (let i = 0; i < 256; i++) {
-          const x = (i * 2) / 256 - 1;
-          curve[i] = Math.tanh(x * 2.6);
-        }
-        shaper.curve = curve;
-
-        bandpass.type = "bandpass";
-        bandpass.frequency.setValueAtTime(1150, now);
-        bandpass.Q.setValueAtTime(1.4, now);
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(1950, now);
+        filter.Q.setValueAtTime(1.1, now);
 
         masterGain.gain.setValueAtTime(0.0001, now);
 
-        // Cadenza a colpi netti (~0.62s a ciclo)
-        const ciclo = 0.62;
-        const durataColpo = 0.36;
+        // Cadenza rapida: ~0.16s per colpo (attacco secco + breve pausa)
+        const passo = 0.165;
+        const durataColpo = 0.115;
         const fine = now + durataSec;
 
-        for (let t = now; t < fine; t += ciclo) {
+        for (let t = now; t < fine; t += passo) {
           const tFine = Math.min(fine, t + durataColpo);
 
-          osc1.frequency.setValueAtTime(420, t);
-          osc1.frequency.linearRampToValueAtTime(365, tFine);
-
-          osc2.frequency.setValueAtTime(210, t);
-          osc2.frequency.linearRampToValueAtTime(182, tFine);
+          // Piccolo "chirp" tipico dell'allarme elettronico
+          osc.frequency.setValueAtTime(1680, t);
+          osc.frequency.exponentialRampToValueAtTime(2280, tFine);
 
           masterGain.gain.setValueAtTime(0.0001, t);
-          masterGain.gain.linearRampToValueAtTime(0.32, t + 0.015);
-          masterGain.gain.setValueAtTime(0.28, Math.max(t + 0.02, tFine - 0.05));
+          masterGain.gain.linearRampToValueAtTime(0.22, t + 0.008);
+          masterGain.gain.setValueAtTime(0.19, Math.max(t + 0.012, tFine - 0.02));
           masterGain.gain.exponentialRampToValueAtTime(0.0001, tFine);
         }
 
-        osc1.connect(shaper);
-        osc2.connect(shaper);
-        shaper.connect(bandpass);
-        bandpass.connect(masterGain);
+        osc.connect(filter);
+        filter.connect(masterGain);
         masterGain.connect(ctx.destination);
 
         const stopAt = now + durataSec + 0.05;
-        osc1.start(now);
-        osc2.start(now);
-        osc1.stop(stopAt);
-        osc2.stop(stopAt);
+        osc.start(now);
+        osc.stop(stopAt);
 
-        osc1.onended = () => {
+        osc.onended = () => {
           if (audioCtxAllarme && audioCtxAllarme.state === "running") {
             audioCtxAllarme.suspend().catch(() => {});
           }
