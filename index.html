@@ -542,11 +542,11 @@
 
     let audioCtxAllarme = null;
     let timerVoceAttacco = null;
-    let timerHoldSchermo = null;
+    let timerHoldNucleo = null;
     let timerFineRosso = null;
-    let holdStartX = 0;
-    let holdStartY = 0;
-    let vocePronta = false;
+    let holdNucleoStartX = 0;
+    let holdNucleoStartY = 0;
+    let holdNucleoAttivo = false;
 
     function apriMenu() {
       document.getElementById("menu-interagisci").classList.add("aperto");
@@ -585,14 +585,6 @@
         window.speechSynthesis.getVoices();
         if (window.speechSynthesis.paused) {
           window.speechSynthesis.resume();
-        }
-        if (!vocePronta && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
-          const warmup = new SpeechSynthesisUtterance(" ");
-          warmup.lang = "it-IT";
-          warmup.volume = 0;
-          warmup.onend = () => { vocePronta = true; };
-          warmup.onerror = () => { vocePronta = true; };
-          window.speechSynthesis.speak(warmup);
         }
       } catch (_) {}
     }
@@ -719,40 +711,29 @@
         wrapEl.classList.remove("allarme");
       });
 
-      const durataFallbackMs = Math.max(4200, testo.length * 95);
+      const durataFallbackMs = Math.max(4800, testo.length * 105);
       timerFineRosso = window.setTimeout(() => {
         wrapEl.classList.remove("allarme");
       }, durataFallbackMs);
     }
 
-    (function attivaHoldSchermo5s() {
-      const annullaHold = () => {
-        window.clearTimeout(timerHoldSchermo);
-        timerHoldSchermo = null;
-      };
+    function avviaHoldNucleo(clientX, clientY) {
+      window.clearTimeout(timerHoldNucleo);
+      holdNucleoStartX = clientX;
+      holdNucleoStartY = clientY;
+      holdNucleoAttivo = true;
+      timerHoldNucleo = window.setTimeout(() => {
+        if (!holdNucleoAttivo) return;
+        holdNucleoAttivo = false;
+        attivaOverrideRosso5s();
+      }, 5000);
+    }
 
-      document.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("button, .menu-hud")) return;
-        holdStartX = e.clientX;
-        holdStartY = e.clientY;
-        preparaVoce();
-        sbloccaAudioAllarme();
-        annullaHold();
-        timerHoldSchermo = window.setTimeout(() => {
-          attivaOverrideRosso5s();
-        }, 5000);
-      }, { passive: true });
-
-      document.addEventListener("pointermove", (e) => {
-        if (!timerHoldSchermo) return;
-        if (Math.hypot(e.clientX - holdStartX, e.clientY - holdStartY) > 14) {
-          annullaHold();
-        }
-      }, { passive: true });
-
-      document.addEventListener("pointerup", annullaHold, { passive: true });
-      document.addEventListener("pointercancel", annullaHold, { passive: true });
-    })();
+    function annullaHoldNucleo() {
+      holdNucleoAttivo = false;
+      window.clearTimeout(timerHoldNucleo);
+      timerHoldNucleo = null;
+    }
 
     (function popolaTacche() {
       const gruppo = document.getElementById("tacche-radiali");
@@ -841,6 +822,7 @@
         dragging = true;
         lastX = e.clientX;
         lastY = e.clientY;
+        avviaHoldNucleo(e.clientX, e.clientY);
         hudStato.impulsoManuale = 1.2;
         nucleo.classList.add("scarica");
         const pt = coordinateCanvas(e);
@@ -849,6 +831,9 @@
 
       window.addEventListener("pointermove", (e) => {
         if (!dragging) return;
+        if (holdNucleoAttivo && Math.hypot(e.clientX - holdNucleoStartX, e.clientY - holdNucleoStartY) > 22) {
+          annullaHoldNucleo();
+        }
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
         hudStato.dragOffsetX += dx * 0.012;
@@ -866,6 +851,7 @@
 
       const fermaInterazioneNucleo = () => {
         dragging = false;
+        annullaHoldNucleo();
         nucleo.classList.remove("scarica");
       };
 
@@ -1026,6 +1012,7 @@
       const wrapEl = document.getElementById("hud-anello");
       const statoEl = document.getElementById("stato-hud");
 
+      window.clearTimeout(window.__jarvisTimer);
       fraseEl.textContent = testo;
       wrapEl.classList.add("parlando");
       statoEl.textContent = etichettaStato || "Neural Active // Speaking";
@@ -1040,27 +1027,31 @@
         if (typeof onFine === "function") onFine();
       };
 
-      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-        window.speechSynthesis.cancel();
-      }
-      if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
-      }
-
-      const voce = new SpeechSynthesisUtterance(testo);
-      voce.lang = "it-IT";
-      voce.rate = 1;
-      voce.pitch = 1;
-      vocePronta = true;
-
-      voce.onend = fermaAnimazione;
-      voce.onerror = fermaAnimazione;
-
-      const durataStimaMs = Math.max(2500, testo.length * 85);
-      window.clearTimeout(window.__jarvisTimer);
+      const durataStimaMs = Math.max(3200, testo.length * 95);
       window.__jarvisTimer = window.setTimeout(fermaAnimazione, durataStimaMs);
 
-      window.speechSynthesis.speak(voce);
+      try {
+        if (!("speechSynthesis" in window)) return;
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+
+        const voce = new SpeechSynthesisUtterance(testo);
+        voce.lang = "it-IT";
+        voce.rate = 1;
+        voce.pitch = 1;
+
+        voce.onstart = () => {
+          fraseEl.textContent = testo;
+        };
+        voce.onend = fermaAnimazione;
+        voce.onerror = fermaAnimazione;
+
+        window.speechSynthesis.speak(voce);
+      } catch (_) {}
     }
 
     function parla() {
