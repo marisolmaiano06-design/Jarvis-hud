@@ -542,11 +542,11 @@
 
     let audioCtxAllarme = null;
     let timerVoceAttacco = null;
-    let timerHoldNucleo = null;
     let timerFineRosso = null;
-    let holdNucleoStartX = 0;
-    let holdNucleoStartY = 0;
-    let holdNucleoAttivo = false;
+
+    let tempoMovimentoNucleoMs = 0;
+    let ultimoMovimentoNucleoTs = 0;
+    let overrideScattatoInDrag = false;
 
     function apriMenu() {
       document.getElementById("menu-interagisci").classList.add("aperto");
@@ -717,22 +717,32 @@
       }, durataFallbackMs);
     }
 
-    function avviaHoldNucleo(clientX, clientY) {
-      window.clearTimeout(timerHoldNucleo);
-      holdNucleoStartX = clientX;
-      holdNucleoStartY = clientY;
-      holdNucleoAttivo = true;
-      timerHoldNucleo = window.setTimeout(() => {
-        if (!holdNucleoAttivo) return;
-        holdNucleoAttivo = false;
-        attivaOverrideRosso5s();
-      }, 5000);
+    function resetMovimentoNucleo() {
+      tempoMovimentoNucleoMs = 0;
+      ultimoMovimentoNucleoTs = 0;
+      overrideScattatoInDrag = false;
     }
 
-    function annullaHoldNucleo() {
-      holdNucleoAttivo = false;
-      window.clearTimeout(timerHoldNucleo);
-      timerHoldNucleo = null;
+    function registraMovimentoNucleo(dx, dy, oraMs) {
+      if (overrideScattatoInDrag) return;
+      if (Math.hypot(dx, dy) < 1.5) return;
+
+      if (ultimoMovimentoNucleoTs > 0) {
+        const delta = oraMs - ultimoMovimentoNucleoTs;
+        // Piccola tolleranza di 350ms tra un evento e l'altro per non azzerare durante un giro
+        if (delta <= 350) {
+          tempoMovimentoNucleoMs += delta;
+        } else {
+          tempoMovimentoNucleoMs = 0;
+        }
+      }
+      ultimoMovimentoNucleoTs = oraMs;
+
+      if (tempoMovimentoNucleoMs >= 5000) {
+        overrideScattatoInDrag = true;
+        tempoMovimentoNucleoMs = 0;
+        attivaOverrideRosso5s();
+      }
     }
 
     (function popolaTacche() {
@@ -822,7 +832,8 @@
         dragging = true;
         lastX = e.clientX;
         lastY = e.clientY;
-        avviaHoldNucleo(e.clientX, e.clientY);
+        resetMovimentoNucleo();
+        ultimoMovimentoNucleoTs = performance.now();
         hudStato.impulsoManuale = 1.2;
         nucleo.classList.add("scarica");
         const pt = coordinateCanvas(e);
@@ -831,17 +842,17 @@
 
       window.addEventListener("pointermove", (e) => {
         if (!dragging) return;
-        if (holdNucleoAttivo && Math.hypot(e.clientX - holdNucleoStartX, e.clientY - holdNucleoStartY) > 22) {
-          annullaHoldNucleo();
-        }
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
+        const ora = performance.now();
+
+        registraMovimentoNucleo(dx, dy, ora);
+
         hudStato.dragOffsetX += dx * 0.012;
         hudStato.dragOffsetY += dy * 0.012;
         lastX = e.clientX;
         lastY = e.clientY;
 
-        const ora = performance.now();
         if (ora - ultimoFulmineMove > 65) {
           ultimoFulmineMove = ora;
           const pt = coordinateCanvas(e);
@@ -851,7 +862,7 @@
 
       const fermaInterazioneNucleo = () => {
         dragging = false;
-        annullaHoldNucleo();
+        resetMovimentoNucleo();
         nucleo.classList.remove("scarica");
       };
 
