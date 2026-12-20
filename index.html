@@ -1006,7 +1006,7 @@
       sbloccaAudioAllarme();
       const ora = new Date().getHours();
       const saluto = (ora >= 6 && ora < 16) ? "Buongiorno" : "Buonasera";
-      const testo = `${saluto} signorina Maiano. Tutti i sistemi sono pronti.`;
+      const testo = `${saluto} signorina Maiano. Tutti i sistemi sono pronti. Come posso esserle utile?`;
       eseguiVoce(testo, "Neural Active // Speaking");
     }
 
