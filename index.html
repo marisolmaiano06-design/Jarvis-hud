@@ -596,7 +596,7 @@
       }
     }
 
-        async function suonaAllarme(durataSec = 3.2) {
+    async function suonaAllarme(durataSec = 3.2) {
       try {
         const ctx = sbloccaAudioAllarme();
         if (!ctx) return;
@@ -605,11 +605,54 @@
         }
 
         const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
         const filter = ctx.createBiquadFilter();
         const gain = ctx.createGain();
-        ...
-        osc.onended = () => {
+
+        osc1.type = "sawtooth";
+        osc2.type = "triangle";
+        osc2.detune.setValueAtTime(12, now);
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(2200, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.24, now + 0.08);
+        gain.gain.setValueAtTime(0.24, now + Math.max(0.1, durataSec - 0.18));
+        gain.gain.linearRampToValueAtTime(0.0001, now + durataSec);
+
+        const ciclo = 0.8;
+        const cicli = Math.ceil(durataSec / ciclo);
+        for (let i = 0; i < cicli; i++) {
+          const t0 = now + i * ciclo;
+          const tMid = Math.min(now + durataSec, t0 + ciclo * 0.5);
+          const tEnd = Math.min(now + durataSec, t0 + ciclo);
+
+          osc1.frequency.setValueAtTime(560, t0);
+          osc1.frequency.exponentialRampToValueAtTime(1180, tMid);
+          if (tEnd > tMid) {
+            osc1.frequency.exponentialRampToValueAtTime(560, tEnd);
+          }
+
+          osc2.frequency.setValueAtTime(560, t0);
+          osc2.frequency.exponentialRampToValueAtTime(1180, tMid);
+          if (tEnd > tMid) {
+            osc2.frequency.exponentialRampToValueAtTime(560, tEnd);
+          }
+        }
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + durataSec + 0.05);
+        osc2.stop(now + durataSec + 0.05);
+
+        osc1.onended = () => {
           if (audioCtxAllarme && audioCtxAllarme.state === "running") {
             audioCtxAllarme.suspend().catch(() => {});
           }
