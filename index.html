@@ -181,14 +181,27 @@
 
     .cerchio-wrap.allarme .cerchio {
       border-color: #fca5a5;
+      background: radial-gradient(circle, rgba(239, 68, 68, 0.38), rgba(34, 6, 6, 0.97) 72%);
       box-shadow:
-        0 0 72px rgba(239, 68, 68, 0.92),
-        inset 0 0 46px rgba(248, 113, 113, 0.65);
+        0 0 78px rgba(239, 68, 68, 0.95),
+        inset 0 0 50px rgba(248, 113, 113, 0.72);
     }
 
     .cerchio-wrap.allarme .anello {
       border-color: #f87171;
-      box-shadow: 0 0 38px rgba(239, 68, 68, 0.85);
+      box-shadow: 0 0 42px rgba(239, 68, 68, 0.9);
+    }
+
+    .cerchio-wrap.allarme .anello-esterno {
+      background:
+        conic-gradient(
+          from 0deg,
+          transparent 0deg 40deg,
+          rgba(254, 202, 202, 0.95) 40deg 85deg,
+          transparent 85deg 210deg,
+          rgba(239, 68, 68, 0.92) 210deg 250deg,
+          transparent 250deg 360deg
+        );
     }
 
     #neuroni {
@@ -529,6 +542,10 @@
 
     let audioCtxAllarme = null;
     let timerVoceAttacco = null;
+    let timerHoldSchermo = null;
+    let timerFineRosso = null;
+    let holdStartX = 0;
+    let holdStartY = 0;
     let vocePronta = false;
 
     function apriMenu() {
@@ -596,7 +613,7 @@
       }
     }
 
-          async function suonaAllarme(durataSec = 3.2) {
+    async function suonaAllarme(durataSec = 3.2) {
       try {
         const ctx = sbloccaAudioAllarme();
         if (!ctx) return;
@@ -608,59 +625,49 @@
         const osc1 = ctx.createOscillator();
         const osc2 = ctx.createOscillator();
         const filter = ctx.createBiquadFilter();
-        const masterGain = ctx.createGain();
+        const gain = ctx.createGain();
 
-        // Corpo più grave/medio: sawtooth + square leggero per il "morso"
         osc1.type = "sawtooth";
-        osc2.type = "square";
-        osc2.detune.setValueAtTime(-1200, now); // ottava sotto per dare spessore
+        osc2.type = "triangle";
+        osc2.detune.setValueAtTime(12, now);
 
         filter.type = "lowpass";
-        filter.Q.setValueAtTime(2.6, now);
+        filter.frequency.setValueAtTime(2200, now);
 
-        masterGain.gain.setValueAtTime(0.0001, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.24, now + 0.08);
+        gain.gain.setValueAtTime(0.24, now + Math.max(0.1, durataSec - 0.18));
+        gain.gain.linearRampToValueAtTime(0.0001, now + durataSec);
 
-        // Cadenza lenta stile video: ~0.95s a battuta, colpo lungo ~0.68s
-        const passo = 0.95;
-        const durataColpo = 0.68;
-        const fine = now + durataSec;
+        const ciclo = 0.8;
+        const cicli = Math.ceil(durataSec / ciclo);
+        for (let i = 0; i < cicli; i++) {
+          const t0 = now + i * ciclo;
+          const tMid = Math.min(now + durataSec, t0 + ciclo * 0.5);
+          const tEnd = Math.min(now + durataSec, t0 + ciclo);
 
-        for (let t = now; t < fine; t += passo) {
-          const tFine = Math.min(fine, t + durataColpo);
-          const tSalita = Math.min(tFine, t + 0.14);
+          osc1.frequency.setValueAtTime(560, t0);
+          osc1.frequency.exponentialRampToValueAtTime(1180, tMid);
+          if (tEnd > tMid) {
+            osc1.frequency.exponentialRampToValueAtTime(560, tEnd);
+          }
 
-          // Attacco con piccolo "scoop" verso il tono principale, poi leggero calo
-          osc1.frequency.setValueAtTime(340, t);
-          osc1.frequency.exponentialRampToValueAtTime(520, tSalita);
-          osc1.frequency.exponentialRampToValueAtTime(455, tFine);
-
-          // Apertura e chiusura del filtro per imitare la "bocca" dell'allarme
-          filter.frequency.setValueAtTime(650, t);
-          filter.frequency.exponentialRampToValueAtTime(1650, tSalita);
-          filter.frequency.exponentialRampToValueAtTime(720, tFine);
-
-          // Inviluppo con coda (non un "bip" secco)
-          masterGain.gain.setValueAtTime(0.0001, t);
-          masterGain.gain.linearRampToValueAtTime(0.26, t + 0.04);
-          masterGain.gain.setValueAtTime(0.22, Math.max(t + 0.05, tFine - 0.16));
-          masterGain.gain.exponentialRampToValueAtTime(0.0001, tFine);
+          osc2.frequency.setValueAtTime(560, t0);
+          osc2.frequency.exponentialRampToValueAtTime(1180, tMid);
+          if (tEnd > tMid) {
+            osc2.frequency.exponentialRampToValueAtTime(560, tEnd);
+          }
         }
 
-        const subGain = ctx.createGain();
-        subGain.gain.setValueAtTime(0.28, now);
-
         osc1.connect(filter);
-        osc2.connect(subGain);
-        subGain.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
 
-        filter.connect(masterGain);
-        masterGain.connect(ctx.destination);
-
-        const stopAt = now + durataSec + 0.05;
         osc1.start(now);
         osc2.start(now);
-        osc1.stop(stopAt);
-        osc2.stop(stopAt);
+        osc1.stop(now + durataSec + 0.05);
+        osc2.stop(now + durataSec + 0.05);
 
         osc1.onended = () => {
           if (audioCtxAllarme && audioCtxAllarme.state === "running") {
@@ -687,14 +694,65 @@
       suonaAllarme(durataAllarmeMs / 1000);
 
       window.clearTimeout(timerVoceAttacco);
+      window.clearTimeout(timerFineRosso);
       timerVoceAttacco = window.setTimeout(() => {
         wrapEl.classList.remove("allarme");
         eseguiVoce(
-          "Signorina, i sistemi di controllo sono stati superati, si vada a preparare, siamo sotto attacco.",
+          "Signorina, sono stati superati i sistemi di controllo, si vada a preparare, siamo sotto attacco.",
           "Threat Alert // Under Attack"
         );
       }, durataAllarmeMs + 150);
     }
+
+    function attivaOverrideRosso5s() {
+      preparaVoce();
+      sbloccaAudioAllarme();
+
+      const wrapEl = document.getElementById("hud-anello");
+      const testo = "Stanno cercando di controllare i miei sistemi, procedo a ristabilire l'ordine.";
+
+      hudStato.impulsoManuale = 2.4;
+      wrapEl.classList.add("allarme");
+
+      window.clearTimeout(timerFineRosso);
+      eseguiVoce(testo, "Override // Restoring Order", () => {
+        wrapEl.classList.remove("allarme");
+      });
+
+      const durataFallbackMs = Math.max(4200, testo.length * 95);
+      timerFineRosso = window.setTimeout(() => {
+        wrapEl.classList.remove("allarme");
+      }, durataFallbackMs);
+    }
+
+    (function attivaHoldSchermo5s() {
+      const annullaHold = () => {
+        window.clearTimeout(timerHoldSchermo);
+        timerHoldSchermo = null;
+      };
+
+      document.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button, .menu-hud")) return;
+        holdStartX = e.clientX;
+        holdStartY = e.clientY;
+        preparaVoce();
+        sbloccaAudioAllarme();
+        annullaHold();
+        timerHoldSchermo = window.setTimeout(() => {
+          attivaOverrideRosso5s();
+        }, 5000);
+      }, { passive: true });
+
+      document.addEventListener("pointermove", (e) => {
+        if (!timerHoldSchermo) return;
+        if (Math.hypot(e.clientX - holdStartX, e.clientY - holdStartY) > 14) {
+          annullaHold();
+        }
+      }, { passive: true });
+
+      document.addEventListener("pointerup", annullaHold, { passive: true });
+      document.addEventListener("pointercancel", annullaHold, { passive: true });
+    })();
 
     (function popolaTacche() {
       const gruppo = document.getElementById("tacche-radiali");
@@ -963,7 +1021,7 @@
       disegna();
     })();
 
-    function eseguiVoce(testo, etichettaStato) {
+    function eseguiVoce(testo, etichettaStato, onFine) {
       const fraseEl = document.getElementById("frase");
       const wrapEl = document.getElementById("hud-anello");
       const statoEl = document.getElementById("stato-hud");
@@ -972,10 +1030,14 @@
       wrapEl.classList.add("parlando");
       statoEl.textContent = etichettaStato || "Neural Active // Speaking";
 
+      let chiuso = false;
       const fermaAnimazione = () => {
+        if (chiuso) return;
+        chiuso = true;
         wrapEl.classList.remove("parlando");
         statoEl.textContent = `Mode: ${hudStato.modalita.toUpperCase()} // Ready`;
         fraseEl.textContent = "";
+        if (typeof onFine === "function") onFine();
       };
 
       if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
@@ -1006,7 +1068,7 @@
       sbloccaAudioAllarme();
       const ora = new Date().getHours();
       const saluto = (ora >= 6 && ora < 16) ? "Buongiorno" : "Buonasera";
-      const testo = `${saluto} signorina Maiano. Tutti i sistemi sono pronti. Come posso esserle utile?`;
+      const testo = `${saluto} signorina Marisol. Tutti i sistemi sono pronti.`;
       eseguiVoce(testo, "Neural Active // Speaking");
     }
 
@@ -1014,7 +1076,7 @@
       const adesso = new Date();
       const ore = String(adesso.getHours()).padStart(2, "0");
       const minuti = String(adesso.getMinutes()).padStart(2, "0");
-      eseguiVoce(`Sono le ${ore} e ${minuti}, signorina Maiano.`, "Time Sync // Active");
+      eseguiVoce(`Sono le ${ore} e ${minuti}, signorina Marisol.`, "Time Sync // Active");
     }
 
     function parlaDiagnostica() {
