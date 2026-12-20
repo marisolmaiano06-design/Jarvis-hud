@@ -596,7 +596,7 @@
       }
     }
 
-                async function suonaAllarme(durataSec = 3.2) {
+          async function suonaAllarme(durataSec = 3.2) {
       try {
         const ctx = sbloccaAudioAllarme();
         if (!ctx) return;
@@ -605,46 +605,64 @@
         }
 
         const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
         const filter = ctx.createBiquadFilter();
         const masterGain = ctx.createGain();
 
-        // Allarme elettronico acuto e martellante come nel video
-        osc.type = "square";
+        // Corpo più grave/medio: sawtooth + square leggero per il "morso"
+        osc1.type = "sawtooth";
+        osc2.type = "square";
+        osc2.detune.setValueAtTime(-1200, now); // ottava sotto per dare spessore
 
-        filter.type = "bandpass";
-        filter.frequency.setValueAtTime(1950, now);
-        filter.Q.setValueAtTime(1.1, now);
+        filter.type = "lowpass";
+        filter.Q.setValueAtTime(2.6, now);
 
         masterGain.gain.setValueAtTime(0.0001, now);
 
-        // Cadenza rapida: ~0.16s per colpo (attacco secco + breve pausa)
-        const passo = 0.165;
-        const durataColpo = 0.115;
+        // Cadenza lenta stile video: ~0.95s a battuta, colpo lungo ~0.68s
+        const passo = 0.95;
+        const durataColpo = 0.68;
         const fine = now + durataSec;
 
         for (let t = now; t < fine; t += passo) {
           const tFine = Math.min(fine, t + durataColpo);
+          const tSalita = Math.min(tFine, t + 0.14);
 
-          // Piccolo "chirp" tipico dell'allarme elettronico
-          osc.frequency.setValueAtTime(1680, t);
-          osc.frequency.exponentialRampToValueAtTime(2280, tFine);
+          // Attacco con piccolo "scoop" verso il tono principale, poi leggero calo
+          osc1.frequency.setValueAtTime(340, t);
+          osc1.frequency.exponentialRampToValueAtTime(520, tSalita);
+          osc1.frequency.exponentialRampToValueAtTime(455, tFine);
 
+          // Apertura e chiusura del filtro per imitare la "bocca" dell'allarme
+          filter.frequency.setValueAtTime(650, t);
+          filter.frequency.exponentialRampToValueAtTime(1650, tSalita);
+          filter.frequency.exponentialRampToValueAtTime(720, tFine);
+
+          // Inviluppo con coda (non un "bip" secco)
           masterGain.gain.setValueAtTime(0.0001, t);
-          masterGain.gain.linearRampToValueAtTime(0.22, t + 0.008);
-          masterGain.gain.setValueAtTime(0.19, Math.max(t + 0.012, tFine - 0.02));
+          masterGain.gain.linearRampToValueAtTime(0.26, t + 0.04);
+          masterGain.gain.setValueAtTime(0.22, Math.max(t + 0.05, tFine - 0.16));
           masterGain.gain.exponentialRampToValueAtTime(0.0001, tFine);
         }
 
-        osc.connect(filter);
+        const subGain = ctx.createGain();
+        subGain.gain.setValueAtTime(0.28, now);
+
+        osc1.connect(filter);
+        osc2.connect(subGain);
+        subGain.connect(filter);
+
         filter.connect(masterGain);
         masterGain.connect(ctx.destination);
 
         const stopAt = now + durataSec + 0.05;
-        osc.start(now);
-        osc.stop(stopAt);
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(stopAt);
+        osc2.stop(stopAt);
 
-        osc.onended = () => {
+        osc1.onended = () => {
           if (audioCtxAllarme && audioCtxAllarme.state === "running") {
             audioCtxAllarme.suspend().catch(() => {});
           }
