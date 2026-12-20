@@ -548,6 +548,7 @@
     let ultimoMovimentoNucleoTs = 0;
     let overrideScattatoInDrag = false;
     let ultimoAvvioSpeakTs = 0;
+    let voceInizializzata = false;
 
     function apriMenu() {
       document.getElementById("menu-interagisci").classList.add("aperto");
@@ -583,9 +584,16 @@
     function preparaVoce() {
       try {
         if (!("speechSynthesis" in window)) return;
-        window.speechSynthesis.getVoices();
-        if (window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
+        const synth = window.speechSynthesis;
+        synth.getVoices();
+        if (synth.paused) {
+          synth.resume();
+        }
+        if (!voceInizializzata && typeof synth.addEventListener === "function") {
+          voceInizializzata = true;
+          synth.addEventListener("voiceschanged", () => {
+            synth.getVoices();
+          }, { once: true });
         }
       } catch (_) {}
     }
@@ -1038,6 +1046,7 @@
 
       window.clearTimeout(window.__jarvisTimer);
       window.clearTimeout(window.__jarvisSpeakTimer);
+      window.clearTimeout(window.__jarvisRetryTimer);
 
       fraseEl.textContent = testo;
       wrapEl.classList.add("parlando");
@@ -1047,6 +1056,7 @@
       const fermaAnimazione = () => {
         if (chiuso) return;
         chiuso = true;
+        window.clearTimeout(window.__jarvisRetryTimer);
         wrapEl.classList.remove("parlando");
         statoEl.textContent = `Mode: ${hudStato.modalita.toUpperCase()} // Ready`;
         fraseEl.textContent = "";
@@ -1056,7 +1066,7 @@
       const durataStimaMs = Math.max(3600, testo.length * 105);
       window.__jarvisTimer = window.setTimeout(fermaAnimazione, durataStimaMs);
 
-      const avviaSpeak = () => {
+      const lanciaUtterance = (isRetry) => {
         try {
           if (!("speechSynthesis" in window)) {
             statoEl.textContent = "TTS Unsupported // Text Only";
@@ -1068,12 +1078,7 @@
             synth.resume();
           }
 
-          // Evita cancel() se è appena partito un speak (< 250ms) per non troncare l'audio
-          const ora = performance.now();
-          if ((synth.speaking || synth.pending) && ora - ultimoAvvioSpeakTs > 250) {
-            synth.cancel();
-          }
-
+          let partito = false;
           const voce = new SpeechSynthesisUtterance(testo);
           const voceIt = scegliVoceItaliana();
           if (voceIt) voce.voice = voceIt;
@@ -1082,9 +1087,11 @@
           voce.pitch = 1;
 
           window.__jarvisUtterance = voce;
-          ultimoAvvioSpeakTs = ora;
+          ultimoAvvioSpeakTs = performance.now();
 
           voce.onstart = () => {
+            partito = true;
+            window.clearTimeout(window.__jarvisRetryTimer);
             fraseEl.textContent = testo;
           };
           voce.onend = () => {
@@ -1093,17 +1100,40 @@
           };
           voce.onerror = (ev) => {
             window.__jarvisUtterance = null;
+            if (!isRetry && ev && ev.error && ev.error !== "interrupted") {
+              window.__jarvisRetryTimer = window.setTimeout(() => lanciaUtterance(true), 120);
+              return;
+            }
             statoEl.textContent = `TTS Error: ${ev && ev.error ? ev.error : "unknown"}`;
             fermaAnimazione();
           };
 
           synth.speak(voce);
+
+          if (!isRetry) {
+            window.__jarvisRetryTimer = window.setTimeout(() => {
+              if (!partito && !chiuso) {
+                try { synth.cancel(); } catch (_) {}
+                window.__jarvisSpeakTimer = window.setTimeout(() => lanciaUtterance(true), 80);
+              }
+            }, 380);
+          }
         } catch (_) {
           statoEl.textContent = "TTS Blocked // Text Only";
         }
       };
 
-      avviaSpeak();
+      try {
+        if (!("speechSynthesis" in window)) return;
+        const synth = window.speechSynthesis;
+        const ora = performance.now();
+        if ((synth.speaking || synth.pending) && ora - ultimoAvvioSpeakTs > 250) {
+          synth.cancel();
+          window.__jarvisSpeakTimer = window.setTimeout(() => lanciaUtterance(false), 70);
+        } else {
+          lanciaUtterance(false);
+        }
+      } catch (_) {}
     }
 
     function parla() {
@@ -1111,7 +1141,7 @@
       sbloccaAudioAllarme();
       const ora = new Date().getHours();
       const saluto = (ora >= 6 && ora < 16) ? "Buongiorno" : "Buonasera";
-      const testo = `${saluto} signorina Maiano. Tutti i sistemi sono pronti.`;
+      const testo = `${saluto} signorina Marisol. Tutti i sistemi sono pronti.`;
       eseguiVoce(testo, "Neural Active // Speaking");
     }
 
@@ -1119,7 +1149,7 @@
       const adesso = new Date();
       const ore = String(adesso.getHours()).padStart(2, "0");
       const minuti = String(adesso.getMinutes()).padStart(2, "0");
-      eseguiVoce(`Sono le ${ore} e ${minuti}, signorina Maiano.`, "Time Sync // Active");
+      eseguiVoce(`Sono le ${ore} e ${minuti}, signorina Marisol.`, "Time Sync // Active");
     }
 
     function parlaDiagnostica() {
