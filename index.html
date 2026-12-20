@@ -596,7 +596,7 @@
       }
     }
 
-    async function suonaAllarme(durataSec = 3.2) {
+        async function suonaAllarme(durataSec = 3.2) {
       try {
         const ctx = sbloccaAudioAllarme();
         if (!ctx) return;
@@ -608,30 +608,7 @@
         const osc = ctx.createOscillator();
         const filter = ctx.createBiquadFilter();
         const gain = ctx.createGain();
-
-        osc.type = "sawtooth";
-        filter.type = "lowpass";
-        filter.frequency.setValueAtTime(2400, now);
-
-        gain.gain.setValueAtTime(0.0001, now);
-
-        const step = 0.24;
-        const ripetizioni = Math.floor(durataSec / step);
-        for (let i = 0; i < ripetizioni; i++) {
-          const t = now + i * step;
-          osc.frequency.setValueAtTime(i % 2 === 0 ? 780 : 1080, t);
-          gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.linearRampToValueAtTime(0.28, t + 0.025);
-          gain.gain.linearRampToValueAtTime(0.0001, t + step - 0.025);
-        }
-
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(now);
-        osc.stop(now + durataSec + 0.05);
-
+        ...
         osc.onended = () => {
           if (audioCtxAllarme && audioCtxAllarme.state === "running") {
             audioCtxAllarme.suspend().catch(() => {});
