@@ -547,6 +547,7 @@
     let tempoMovimentoNucleoMs = 0;
     let ultimoMovimentoNucleoTs = 0;
     let overrideScattatoInDrag = false;
+    let ultimoAvvioSpeakTs = 0;
 
     function apriMenu() {
       document.getElementById("menu-interagisci").classList.add("aperto");
@@ -1057,10 +1058,20 @@
 
       const avviaSpeak = () => {
         try {
-          if (!("speechSynthesis" in window)) return;
+          if (!("speechSynthesis" in window)) {
+            statoEl.textContent = "TTS Unsupported // Text Only";
+            return;
+          }
 
-          if (window.speechSynthesis.paused) {
-            window.speechSynthesis.resume();
+          const synth = window.speechSynthesis;
+          if (synth.paused) {
+            synth.resume();
+          }
+
+          // Evita cancel() se è appena partito un speak (< 250ms) per non troncare l'audio
+          const ora = performance.now();
+          if ((synth.speaking || synth.pending) && ora - ultimoAvvioSpeakTs > 250) {
+            synth.cancel();
           }
 
           const voce = new SpeechSynthesisUtterance(testo);
@@ -1071,6 +1082,7 @@
           voce.pitch = 1;
 
           window.__jarvisUtterance = voce;
+          ultimoAvvioSpeakTs = ora;
 
           voce.onstart = () => {
             fraseEl.textContent = testo;
@@ -1079,24 +1091,19 @@
             window.__jarvisUtterance = null;
             fermaAnimazione();
           };
-          voce.onerror = () => {
+          voce.onerror = (ev) => {
             window.__jarvisUtterance = null;
+            statoEl.textContent = `TTS Error: ${ev && ev.error ? ev.error : "unknown"}`;
             fermaAnimazione();
           };
 
-          window.speechSynthesis.speak(voce);
-        } catch (_) {}
+          synth.speak(voce);
+        } catch (_) {
+          statoEl.textContent = "TTS Blocked // Text Only";
+        }
       };
 
-      try {
-        if (!("speechSynthesis" in window)) return;
-        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-          window.speechSynthesis.cancel();
-          window.__jarvisSpeakTimer = window.setTimeout(avviaSpeak, 60);
-        } else {
-          avviaSpeak();
-        }
-      } catch (_) {}
+      avviaSpeak();
     }
 
     function parla() {
